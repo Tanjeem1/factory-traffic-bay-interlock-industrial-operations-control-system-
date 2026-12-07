@@ -58,4 +58,5 @@ Junction **A** is created on first start. Data lives in `backend/interlock.db`
 | PUT | `/api/controller/behavior` | Set how the simulated controller answers future commands |
 
 
-
+AI / Tool Usage
+Claude (Anthropic) was used to design the architecture and to generate the backend (domain engine, persistence, runtime, API), the React operator console, the automated tests, and the documentation

@@ -1,0 +1,92 @@
+### VS Code "REST Client" extension (humao.rest-client) format. Click "Send Request" above each block.
+@base = http://localhost:8000/api
+
+### Health
+GET {{base}}/health
+
+### List junctions
+GET {{base}}/junctions
+
+### Create junction B
+POST {{base}}/junctions
+Content-Type: application/json
+
+{ "junction_id": "B", "name": "Junction B", "config": { "min_green_s": 8 } }
+
+### Junction snapshot (desired vs actual, queues, mode, controller status)
+GET {{base}}/junctions/A
+
+### Telemetry: vehicle arrives (re-send the same event_id to see DUPLICATE)
+POST {{base}}/telemetry/events
+Content-Type: application/json
+
+{
+  "event_id": "evt-0001", "event_type": "VEHICLE_ARRIVED", "junction_id": "A",
+  "direction": "NORTH", "vehicle_id": "truck-7", "vehicle_type": "TRUCK",
+  "sequence_no": 1, "timestamp": "2026-12-06T09:00:00Z"
+}
+
+### Telemetry: vehicle cleared (sequence_no must be higher than the last one seen for that vehicle)
+POST {{base}}/telemetry/events
+Content-Type: application/json
+
+{
+  "event_id": "evt-0002", "event_type": "VEHICLE_CLEARED", "junction_id": "A",
+  "direction": "NORTH", "vehicle_id": "truck-7", "vehicle_type": "TRUCK",
+  "sequence_no": 2, "timestamp": "2026-12-06T09:00:20Z"
+}
+
+### Emergency vehicle from the east
+POST {{base}}/telemetry/events
+Content-Type: application/json
+
+{
+  "event_id": "evt-0003", "event_type": "VEHICLE_ARRIVED", "junction_id": "A",
+  "direction": "EAST", "vehicle_id": "amb-1", "vehicle_type": "EMERGENCY",
+  "sequence_no": 1, "timestamp": "2026-12-06T09:01:00Z"
+}
+
+### Malformed payload -> 422
+POST {{base}}/telemetry/events
+Content-Type: application/json
+
+{ "event_id": "" }
+
+### Manual override
+POST {{base}}/junctions/A/commands
+Content-Type: application/json
+
+{ "command_type": "MANUAL_GREEN_REQUEST", "direction": "WEST", "duration_s": 30, "operator_id": "alice" }
+
+### Conflicting operator -> 409
+POST {{base}}/junctions/A/commands
+Content-Type: application/json
+
+{ "command_type": "MANUAL_GREEN_REQUEST", "direction": "NORTH", "operator_id": "bob" }
+
+### Return to automatic (also the recovery step out of DEGRADED)
+POST {{base}}/junctions/A/commands
+Content-Type: application/json
+
+{ "command_type": "RETURN_TO_AUTOMATIC", "operator_id": "alice" }
+
+### Controller simulator: HOLD = controller waits for you to answer
+PUT {{base}}/controller/behavior
+Content-Type: application/json
+
+{ "junction_id": "A", "mode": "HOLD" }
+
+### Answer the pending command: ACK | NACK | OFFLINE | DELAYED_ACK
+POST {{base}}/controller/ack
+Content-Type: application/json
+
+{ "junction_id": "A", "status": "ACK" }
+
+### Delayed ACK (arrives after 4s; if that is past the ack timeout the junction degrades first)
+POST {{base}}/controller/ack
+Content-Type: application/json
+
+{ "junction_id": "A", "status": "DELAYED_ACK", "delay_seconds": 4 }
+
+### Audit log with filters
+GET {{base}}/junctions/A/history?event_type=COMMAND_SENT&direction=NORTH&mode=AUTOMATIC&limit=50

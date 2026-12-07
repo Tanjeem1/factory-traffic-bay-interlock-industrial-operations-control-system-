@@ -8,6 +8,7 @@ from typing import Optional
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 
 from .api.routes import router
 from .controller.adapter import ControllerSimulator
@@ -34,6 +35,11 @@ def create_app(db_path: Optional[str] = None) -> FastAPI:
     app.add_middleware(CORSMiddleware, allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
                        allow_methods=["*"], allow_headers=["*"])
     app.include_router(router)
+
+    # Optional: serve the built React console from the same process (used by the Docker/Render deploy).
+    static_dir = os.getenv("STATIC_DIR", "")
+    if static_dir and Path(static_dir).is_dir():
+        app.mount("/", StaticFiles(directory=static_dir, html=True), name="console")
     return app
 
 

@@ -6,6 +6,9 @@ Primary focus: event-driven backend, concurrency, fault tolerance. Secondary: op
 
 **Stack:** Python 3.11+, FastAPI, SQLite · React 18, Vite
 
+
+Live demo: https://factory-traffic-bay-interlock-industrial.onrender.com/
+
 ## Quick start
 
 Requirements: Python 3.11+, Node.js 18+.
